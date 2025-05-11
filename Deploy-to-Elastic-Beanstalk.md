@@ -1,0 +1,160 @@
+## Create VPC with public and private subnets
+
+Go to **VPC → VPCs → Create VPC**:
+
+- **Resources to create**: `VPC and more`
+- **VPC endpoints**: `None`
+- **NAT gateway** is paid and is not required here, but recommended for security reasons
+- All other settings you can leave as is or customize as you want
+
+## Create Security groups for RDS and instances
+
+Go to **VPC → Security → Security groups** or **EC2 → Network & Security → Security Groups**.
+
+Create security groups in your VPC with following rules:
+
+- Security group for EC2 instances:
+
+  - **Type**: `SSH`
+
+    **Source**: `Anywhere-IPv4` or `My IP`
+
+- Security group for RDS instance:
+
+  - **Type**: `PostgreSQL`
+
+    **Source**: choose security group created for EC2 instances
+
+## Create RDS with PostgreSQL in private subnet
+
+Go to **Aurora and RDS → Subnet groups → Create DB subnet group**:
+
+- **VPC**: Choose your VPC
+- **Availability Zones**: choose all zones where you have created subnets
+- **Subnets**: choose only private subnets
+
+Go to **Aurora and RDS → Databases → Create database**:
+
+- **Choose a database creation method**: `Standard create`
+- **Engine type**: `PostgreSQL`
+- **Virtual private cloud (VPC)**: choose your VPC
+- **DB subnet group**: choose subnet group you have just created
+- **Public access**: `No`
+- **VPC security group (firewall)**: choose existing security group you created for RDS
+- In **Additional configuration** you can create database for the app
+
+## Create EC2 instance profile for Elastic Beanstalk
+
+Go to **IAM → Access management → Roles → Create role**
+
+- **Trusted entity type**: `AWS service`
+- **Service or use case**: `EC2`
+- **Use case**: `EC2`
+- **Permissions policies**:
+  - `AWSElasticBeanstalkWebTier`
+  - `AWSElasticBeanstalkWorkerTier`
+  - `AWSElasticBeanstalkMulticontainerDocker`
+- **Role name**: `aws-elasticbeanstalk-ec2-instance-profile`
+
+## Create SSH key to securely log in to EC2 instances
+
+**If you already have created key pair, you can skip this step**
+
+Go to **EC2 → Network & Security → Key Pairs → Create key pair**
+
+## Prepare archive for deployment
+
+Clone this repository
+
+```bash
+git clone https://github.com/ReshetS/django-app.git django_app
+```
+
+Go to `django_app` directory
+
+```bash
+cd django_app
+```
+
+Create and activate virtual environment, install dependencies
+
+```bash
+python -m venv .venv --prompt django_app
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Generate static resources
+
+```bash
+python manage.py collectstatic
+```
+
+Create archive
+
+```bash
+zip -r ../django_app.zip . -x '.venv/*'
+```
+
+## Create application in Elastic Beanstalk
+
+Configure environment
+
+- **Environment tier**: `Web server environment`
+- **Platform**: `Python`
+- **Platform branch**: `Python 3.13 running on 64bit Amazon Linux 2023`
+
+Configure service access
+
+- **Service role**: choose to create new or use existing `aws-elasticbeanstalk-service-role` (if already exists)
+- **EC2 key pair**: choose your key
+- **EC2 instance profile**: choose profile created in previous step
+
+Set up networking, database, and tags
+
+- **Virtual Private Cloud (VPC)**: choose your VPC
+- **Instance settings**:
+  - **Public IP address**: `☑️ Activated` if you have no NAT gateway in private subnets or `⬜ Activated` if you have NAT gateway
+  - **Instance subnets**: choose only public subnets if you have no NAT gateway in private ones or just private subnets if you have NAT gateway
+- **Database** we have already created in previous step so we leave this as is
+  Configure instance traffic and scaling
+- **Instances**:
+  - **EC2 security groups**: choose security group for EC2 instances
+- **Capacity**:
+  - **Auto scaling group**:
+    - **Environment type**: `Load balanced`
+- **Load balancer network settings**:
+  - **Visibility**: `public`
+  - **Load balancer subnets**: choose only public subnets
+- **Load Balancer Type**: `Application load balancer`
+
+Configure updates, monitoring, and logging
+
+- **Platform software**:
+  - **Environment properties**: create all required environment variables like `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_HOST` and others
+
+## Create superuser in django_app
+
+Log in to one of instances and create `.env` file with appropriate values
+
+```bash
+export DJANGO_SECRET_KEY=
+export DATABASE_NAME=
+export DATABASE_USERNAME=
+export DATABASE_PASSWORD=
+export DATABASE_HOST=
+```
+
+Source this file
+
+```bash
+source .env
+```
+
+Go to app directory, activate virtualenv and run `createsuperuser`
+
+```bash
+cd /var/app/current/
+source /var/app/venv/*/bin/activate
+python manage.py createsuperuser
+```
