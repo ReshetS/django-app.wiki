@@ -114,8 +114,12 @@ Set up networking, database, and tags
 
 - **Virtual Private Cloud (VPC)**: choose your VPC
 - **Instance settings**:
-  - **Public IP address**: `☑️ Activated` if you have no NAT gateway in private subnets or `⬜ Activated` if you have NAT gateway
-  - **Instance subnets**: choose only public subnets if you have no NAT gateway in private ones or just private subnets if you have NAT gateway
+
+  |                       |     with NAT gateway     |   without NAT gateway   |
+  | :-------------------- | :----------------------: | :---------------------: |
+  | **Public IP address** |      `⬜ Activated`      |     `☑️ Activated`      |
+  | **Instance subnets**  | **private** subnets only | **public** subnets only |
+
 - **Database** we have already created in previous step so we leave this as is
   Configure instance traffic and scaling
 - **Instances**:
