@@ -41,7 +41,7 @@ Go to **Aurora and RDS → Databases → Create database**:
 - **DB subnet group**: choose subnet group you have just created
 - **Public access**: `No`
 - **VPC security group (firewall)**: choose existing security group you created for RDS
-- In **Additional configuration** you can create database for the app
+- The last **Additional configuration → Database options → Initial database name** fill with your desired name for database which will be used in the `DATABASE_NAME` variable later (or create database manually)
 
 ## Create EC2 instance profile for Elastic Beanstalk
 
