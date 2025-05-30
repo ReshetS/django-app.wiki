@@ -59,7 +59,7 @@ Go to **EC2 → Network & Security → Key Pairs → Create key pair**
 ## Prepare archive for deployment
 
 > [!NOTE]
-> Commands below may differ depending on your operating system! Example tested on Linux and MacOS only!
+> Commands below may differ depending on your operating system! `python` may be `python3` or `py`. Example tested on Linux and MacOS only!
 
 Clone this repository
 
@@ -90,7 +90,7 @@ python manage.py collectstatic
 Create archive
 
 ```bash
-zip -r ../django_app.zip . -x '.venv/*' '.git/*' '__pycache__'
+zip -r ../django_app.zip . -x '.venv/*' '.git/*' '*__pycache__*'
 ```
 
 ## Create application in Elastic Beanstalk
