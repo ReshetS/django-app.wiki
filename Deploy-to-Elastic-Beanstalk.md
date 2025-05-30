@@ -1,11 +1,18 @@
+# Deploy to Elastic Beanstalk
+
+This project is just example, you can use it in your final project, but be shure that all other requirements are met.
+
 ## Create VPC with public and private subnets
 
 Go to **VPC → VPCs → Create VPC**:
 
 - **Resources to create**: `VPC and more`
 - **VPC endpoints**: `None`
-- **NAT gateway** is paid and is not required here, but recommended for security reasons
+- **NAT gateway** is paid and is not required here, but recommended for security reasons (and we can use free NAT Instance instead of paid NAT gateway)
 - All other settings you can leave as is or customize as you want
+
+> [!NOTE]  
+> Load balancer and RDS require **at least 2 subnets in different AZ**!
 
 ## Create Security groups for RDS and instances
 
@@ -43,19 +50,6 @@ Go to **Aurora and RDS → Databases → Create database**:
 - **VPC security group (firewall)**: choose existing security group you created for RDS
 - The last **Additional configuration → Database options → Initial database name** fill with your desired name for database which will be used in the `DATABASE_NAME` variable later (or create database manually)
 
-## Create EC2 instance profile for Elastic Beanstalk
-
-Go to **IAM → Access management → Roles → Create role**
-
-- **Trusted entity type**: `AWS service`
-- **Service or use case**: `EC2`
-- **Use case**: `EC2`
-- **Permissions policies**:
-  - `AWSElasticBeanstalkWebTier`
-  - `AWSElasticBeanstalkWorkerTier`
-  - `AWSElasticBeanstalkMulticontainerDocker`
-- **Role name**: `aws-elasticbeanstalk-ec2-instance-profile`
-
 ## Create SSH key to securely log in to EC2 instances
 
 **If you already have created key pair, you can skip this step**
@@ -63,6 +57,9 @@ Go to **IAM → Access management → Roles → Create role**
 Go to **EC2 → Network & Security → Key Pairs → Create key pair**
 
 ## Prepare archive for deployment
+
+> [!NOTE]
+> Commands below may differ depending on your operating system! Example tested on Linux and MacOS only!
 
 Clone this repository
 
@@ -93,7 +90,7 @@ python manage.py collectstatic
 Create archive
 
 ```bash
-zip -r ../django_app.zip . -x '.venv/*'
+zip -r ../django_app.zip . -x '.venv/*' '.git/*' '__pycache__'
 ```
 
 ## Create application in Elastic Beanstalk
@@ -107,8 +104,8 @@ Configure environment
 Configure service access
 
 - **Service role**: choose to create new or use existing `aws-elasticbeanstalk-service-role` (if already exists)
+- **EC2 instance profile**: choose to create new or use existing `aws-elasticbeanstalk-ec2-role` (if already exists)
 - **EC2 key pair**: choose your key
-- **EC2 instance profile**: choose profile created in previous step
 
 Set up networking, database, and tags
 
